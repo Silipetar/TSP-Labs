@@ -18,13 +18,12 @@ Accept: application/json
 @aliceRefreshNew = PASTE_NEW_ALICE_REFRESH_TOKEN
 
 
-# PRIPREMA - provjera konfiguracije
+# PRIPREMA - provjera konfiguracije-----------------------------------------------------------------------------------------------
 
 ### Health check
 # Ocekivano: 200 OK
 GET {{baseUrl}}/weatherforecast/
 Accept: application/json
-
 
 
 ### JAVNI ENDPOINTI - PROIZVODI
@@ -48,7 +47,7 @@ Accept: application/json
 
 
 
-# ZADATAK 2 - AUTENTIKACIJA KORISNIKA
+### ZADATAK 2 - AUTENTIKACIJA KORISNIKA--------------------------------------------------------------------------------------------
 
 ### Uspjesna prijava Alice
 # Ocekivano: 200 OK
@@ -105,6 +104,21 @@ Content-Type: application/json
 }
 
 
+### Deaktivirani korisnik (Bob)
+# PRIPREMA u pgAdminu (Query Tool nad bazom secureshop):
+#   UPDATE "Users" SET "IsActive" = false WHERE "Email" = 'bob@example.test';
+# Ocekivano: 401 Unauthorized
+# NAKON DEMOA OBAVEZNO VRATI:
+#   UPDATE "Users" SET "IsActive" = true WHERE "Email" = 'bob@example.test';
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "bob@example.test",
+  "password": "LabPass123!"
+}
+
+
 ### Neispravna email adresa
 # Ocekivano: 400 Bad Request
 POST {{baseUrl}}/api/auth/login
@@ -127,12 +141,41 @@ Content-Type: application/json
 }
 
 
-### ZADATAK 3 - JWT I SESIJE
+### ZADATAK 3 - JWT I SESIJE-------------------------------------------------------------------------------------------------------
+
+# Demonstracija: login Alice, kopiraj accessToken na https://jwt.io
+#   SELECT "Id", "UserId", "CurrentRefreshTokenHash", "CreatedAt", "ExpiresAt", "RevokedAt", "RevocationReason"
+#   FROM "UserSessions" ORDER BY "CreatedAt" DESC;
+
+### Token radi: Alice dohvaca vlastitu narudzbu
+# Ocekivano: 200 OK
+GET {{baseUrl}}/api/orders/101
+Authorization: Bearer {{aliceToken}}
+Accept: application/json
+
+
+### ZADATAK 4 - AUTENTIKACIJA I AUTORIZACIJA ENDPOINTA-------------------------------------------------------------------------------
 
 ### Pristup narudzbi bez JWT-a
 # Ocekivano: 401 Unauthorized
 GET {{baseUrl}}/api/orders/101
 Accept: application/json
+
+### Popis narudzbi bez JWT-a
+# Ocekivano: 401 Unauthorized
+GET {{baseUrl}}/api/orders
+Accept: application/json
+
+
+### Logout bez JWT-a
+# Ocekivano: 401 Unauthorized
+POST {{baseUrl}}/api/auth/logout
+
+
+### JWT neispravnog formata
+# Ocekivano: 401 Unauthorized
+GET {{baseUrl}}/api/orders/101
+Authorization: Bearer NOT_A_REAL_JWT
 
 
 ### Dodavanje proizvoda bez JWT-a
@@ -147,55 +190,7 @@ Content-Type: application/json
   "stockQuantity": 1
 }
 
-
-### JWT neispravnog formata
-# Ocekivano: 401 Unauthorized
-GET {{baseUrl}}/api/orders/101
-Authorization: Bearer NOT_A_REAL_JWT
-
 ### AUTENTIKACIJA I RBAC
-
-### Alice pristupa svojoj narudzbi 101
-# Ocekivano: 200 OK
-GET {{baseUrl}}/api/orders/101
-Authorization: Bearer {{aliceToken}}
-Accept: application/json
-
-
-### Alice pristupa Bobovoj narudzbi 102
-# Ocekivano: 404 Not Found
-GET {{baseUrl}}/api/orders/102
-Authorization: Bearer {{aliceToken}}
-Accept: application/json
-
-
-### Alice dohvaca popis narudzbi
-# Ocekivano: 200 OK
-GET {{baseUrl}}/api/orders
-Authorization: Bearer {{aliceToken}}
-Accept: application/json
-
-
-### Bob dohvaca popis narudzbi
-# Ocekivano: 200 OK
-GET {{baseUrl}}/api/orders
-Authorization: Bearer {{bobToken}}
-Accept: application/json
-
-
-### Administrator dohvaca sve narudzbe
-# Ocekivano: 200 OK (Rezultat sadrzi narudzbe 101 i 102)
-GET {{baseUrl}}/api/orders
-Authorization: Bearer {{adminToken}}
-Accept: application/json
-
-
-### Administrator dohvaca Aliceinu narudzbu
-# Ocekivano: 200 OK
-GET {{baseUrl}}/api/orders/101
-Authorization: Bearer {{adminToken}}
-Accept: application/json
-
 
 ### Alice pokusava dodati proizvod
 # Ocekivano: 403 Forbidden
@@ -225,14 +220,76 @@ Content-Type: application/json
 }
 
 
-### S19a - Provjera dodanog proizvoda
-# Ocekivano: 200 OK (Novi proizvod treba biti u rezultatu)
+### Provjera dodanog proizvoda
+# Ocekivano: 200 OK (novi proizvod je u popisu)
 GET {{baseUrl}}/api/products
 Accept: application/json
 
 
 
-# ZADATAK 5 - POSLOVNA AUTORIZACIJA / BOLA
+### ZADATAK 5 - POSLOVNA AUTORIZACIJA / BOLA-----------------------------------------------------------------------------------------
+
+### Alice - popis narudzbi
+# Ocekivano: 200 OK, samo narudzba 101
+GET {{baseUrl}}/api/orders
+Authorization: Bearer {{aliceToken}}
+Accept: application/json
+
+
+### Bob - popis narudzbi
+# Ocekivano: 200 OK, samo narudzba 102
+GET {{baseUrl}}/api/orders
+Authorization: Bearer {{bobToken}}
+Accept: application/json
+
+
+### Administrator - popis narudzbi
+# Ocekivano: 200 OK, narudzbe 101 i 102
+GET {{baseUrl}}/api/orders
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### Alice pristupa svojoj narudzbi 101
+# Ocekivano: 200 OK
+GET {{baseUrl}}/api/orders/101
+Authorization: Bearer {{aliceToken}}
+Accept: application/json
+
+
+### Alice pristupa Bobovoj narudzbi 102
+# Ocekivano: 404 Not Found
+GET {{baseUrl}}/api/orders/102
+Authorization: Bearer {{aliceToken}}
+Accept: application/json
+
+
+### Bob pokusava dohvatiti Alicinu narudzbu 101
+# Ocekivano: 404 Not Found
+GET {{baseUrl}}/api/orders/101
+Authorization: Bearer {{bobToken}}
+Accept: application/json
+
+
+### Bob dohvaca vlastitu narudzbu 102
+# Ocekivano: 200 OK
+GET {{baseUrl}}/api/orders/102
+Authorization: Bearer {{bobToken}}
+Accept: application/json
+
+
+### Administrator dohvaca Alicinu narudzbu 101
+# Ocekivano: 200 OK
+GET {{baseUrl}}/api/orders/101
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+
+### Administrator dohvaca Bobovu narudzbu 102
+# Ocekivano: 200 OK
+GET {{baseUrl}}/api/orders/102
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
 
 ### Nepostojeca narudzba, Alice
 # Ocekivano: 404 Not Found
@@ -240,13 +297,13 @@ GET {{baseUrl}}/api/orders/999
 Authorization: Bearer {{aliceToken}}
 
 
-### Nepostojeca narudzba, Admin
+### Nepostojeca narudzba, Administrator
 # Ocekivano: 404 Not Found
 GET {{baseUrl}}/api/orders/999
 Authorization: Bearer {{adminToken}}
 
+### ZADATAK 6 - LOGOUT I OPOZIV SESIJE ---------------------------------------------------------------------------------------------
 
-### LOGOUT I OPOZIV SESIJE
 ### Alice pristupa narudzbi prije logouta
 # Ocekivano: 200 OK
 GET {{baseUrl}}/api/orders/101
@@ -255,7 +312,6 @@ Authorization: Bearer {{aliceToken}}
 
 ### Logout Alice
 # Ocekivano: 204 No Content
-
 POST {{baseUrl}}/api/auth/logout
 Authorization: Bearer {{aliceToken}}
 
@@ -266,9 +322,16 @@ GET {{baseUrl}}/api/orders/101
 Authorization: Bearer {{aliceToken}}
 
 
+### Ponovni logout istim (opozvanim) JWT-om
+# Ocekivano: 401 Unauthorized (sesija je vec opozvana)
+POST {{baseUrl}}/api/auth/logout
+Authorization: Bearer {{aliceToken}}
+
+
 ### Ponovna prijava Alice nakon logouta
 # Ocekivano: 200 OK
 # Kreira se nova sesija i novi tokeni
+# KOPIRAJ: novi accessToken -> @aliceToken (stari je opozvan)
 POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
@@ -277,60 +340,83 @@ Content-Type: application/json
   "password": "LabPass123!"
 }
 
-### Alice - popis narudzbi
-# Ocekivano: 200 OK, samo narudzba 101
-GET {{baseUrl}}/api/orders
-Authorization: Bearer {{aliceToken}}
+### ZADATAK 7 - ROTACIJA REFRESH TOKENA---------------------------------------------------------------------------------------------
+# Saljes redom 7.1 do 7.8. Za ponavljanje pocni opet od 7.1.
+
+### 7.1 Login Alice (nova sesija)
+# Ocekivano: 200 OK
+# KOPIRAJ: accessToken  -> @aliceToken
+# KOPIRAJ: refreshToken -> @aliceRefresh (to je R1)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "alice@example.test",
+  "password": "LabPass123!"
+}
 
 
-### Bob - popis narudzbi
-# Ocekivano: 200 OK, samo narudzba 102
-GET {{baseUrl}}/api/orders
-Authorization: Bearer {{bobToken}}
+### 7.2 Prva rotacija: refresh s R1
+# Ocekivano: 200 OK (novi accessToken i NOVI refreshToken)
+# KOPIRAJ: novi accessToken  -> @aliceToken
+# KOPIRAJ: novi refreshToken -> @aliceRefreshNew (to je R2)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{aliceRefresh}}"
+}
 
 
-### Admin - popis narudzbi
-# Ocekivano: 200 OK, narudzbe 101 i 102
-GET {{baseUrl}}/api/orders
-Authorization: Bearer {{adminToken}}
-
-
-### Alice dohvaca vlastitu narudzbu
+### 7.3 Novi access token radi
 # Ocekivano: 200 OK
 GET {{baseUrl}}/api/orders/101
 Authorization: Bearer {{aliceToken}}
+Accept: application/json
 
 
-### Alice pokusava dohvatiti Bobovu narudzbu
-# Ocekivano: 404 Not Found
-GET {{baseUrl}}/api/orders/102
+### 7.4 Druga rotacija: refresh s R2
+# Ocekivano: 200 OK (novi par tokena, nista ne kopiras)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{aliceRefreshNew}}"
+}
+
+
+### 7.5 REUSE: ponovna upotreba vec iskoristenog tokena R1
+# Ocekivano: 401 Unauthorized (cijela sesija se opoziva, razlog refresh_token_reuse)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{aliceRefresh}}"
+}
+
+
+### 7.6 Posljedica: access token iz 7.2 vise ne radi
+# Ocekivano: 401 Unauthorized (sesija je opozvana)
+GET {{baseUrl}}/api/orders/101
 Authorization: Bearer {{aliceToken}}
+Accept: application/json
 
 
-### Bob pokusava dohvatiti Alicinu narudzbu
-# Ocekivano: 404 Not Found
-GET {{baseUrl}}/api/orders/101
-Authorization: Bearer {{bobToken}}
+### 7.7 Izmisljeni refresh token
+# Ocekivano: 401 Unauthorized (ne opoziva nicije sesije)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "ovo-nije-pravi-token"
+}
 
 
-### Bob dohvaca vlastitu narudzbu
-# Ocekivano: 200 OK
-GET {{baseUrl}}/api/orders/102
-Authorization: Bearer {{bobToken}}
+### 7.8 Prazan refresh token
+# Ocekivano: 400 Bad Request (validacija)
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
 
-
-### Admin dohvaca Alicinu narudzbu
-# Ocekivano: 200 OK
-GET {{baseUrl}}/api/orders/101
-Authorization: Bearer {{adminToken}}
-
-
-### Admin dohvaca Bobovu narudzbu
-# Ocekivano: 200 OK
-GET {{baseUrl}}/api/orders/102
-Authorization: Bearer {{adminToken}}
-
-
-### Narudzba bez tokena
-# Ocekivano: 401 Unauthorized
-GET {{baseUrl}}/api/orders/101
+{
+  "refreshToken": ""
+}
