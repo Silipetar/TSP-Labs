@@ -420,3 +420,25 @@ Content-Type: application/json
 {
   "refreshToken": ""
 }
+
+### LABOS 2 ------------------------------------------------------------------------------------------------------
+### ZADATAK 3.4 - POGLED KATEGORIJA ------------------------------------------------------------------------------
+
+### Summary bez tokena
+# Ocekivano: 401 Unauthorized
+GET {{baseUrl}}/api/categories/summary
+Accept: application/json
+
+
+### Summary kao Alice (Customer)
+# Ocekivano: 403 Forbidden
+GET {{baseUrl}}/api/categories/summary
+Authorization: Bearer {{aliceToken}}
+Accept: application/json
+
+
+### Summary kao Admin
+# Ocekivano: 200 OK (Dodatna oprema 0, Elektronika 0, Monitori 1, Racunala 1)
+GET {{baseUrl}}/api/categories/summary
+Authorization: Bearer {{adminToken}}
+Accept: application/json

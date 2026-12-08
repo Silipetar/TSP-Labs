@@ -6,6 +6,8 @@ namespace TSP_LAB1.Data;
 
 public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbContext(options)
 {
+    public DbSet<CategoryProductCount> CategoryProductCounts => Set<CategoryProductCount>();
+
     public DbSet<Category> Categories => Set<Category>();
 
     public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
@@ -31,6 +33,12 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbC
         ConfigureUsedRefreshTokens(modelBuilder);
         ConfigureCategories(modelBuilder);
         ConfigureProductCategories(modelBuilder);
+
+        modelBuilder.Entity<CategoryProductCount>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("vw_category_product_counts");
+        });
     }
 
     private static void ConfigureUsers(ModelBuilder mb)

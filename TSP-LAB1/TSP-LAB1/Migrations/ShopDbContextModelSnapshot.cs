@@ -99,6 +99,23 @@ namespace TSP_LAB1.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TSP_LAB1.Models.CategoryProductCount", b =>
+                {
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CategoryName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("ProductCount")
+                        .HasColumnType("bigint");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("vw_category_product_counts", (string)null);
+                });
+
             modelBuilder.Entity("TSP_LAB1.Models.CustomerOrder", b =>
                 {
                     b.Property<int>("Id")
