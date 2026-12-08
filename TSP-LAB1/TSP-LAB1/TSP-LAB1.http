@@ -498,3 +498,131 @@ Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 { "name": "Test 500", "slug": "test-500", "sortOrder": 20000 }
+
+
+### ZADATAK 3.7 - SIGURNA DESERIJALIZACIJA --------------------------------------------------------------------------
+
+### 1. Valjan zahtjev, sortOrder 0, novi slug
+# Ocekivano: 201 Created (sortOrder = 0)
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Miševi", "slug": "misevi", "sortOrder": 0 }
+
+
+### 2. Dodatno polje (id)
+# Ocekivano: 400 Bad Request (ProblemDetails)
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "id": 99, "name": "Slusalice", "slug": "slusalice", "sortOrder": 4 }
+
+
+### 3. Tekst umjesto broja u sortOrder
+# Ocekivano: 400 Bad Request
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Slusalice", "slug": "slusalice", "sortOrder": "15" }
+
+
+### 4. Neodgovarajuca vrijednost sortOrder
+# Ocekivano: 400 Bad Request
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Slusalice", "slug": "slusalice", "sortOrder": -15 }
+
+
+### 5. Nedostaju barem dva obavezna polja
+# Ocekivano: 400 Bad Request (greske za name i slug)
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "sortOrder": 5 }
+
+
+### 6a. Prvi zahtjev s novim slugom
+# Ocekivano: 201 Created
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Zvucnici", "slug": "zvucnici", "sortOrder": 8 }
+
+
+### 6b. Drugi zahtjev s istim slugom
+# Ocekivano: 409 Conflict
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Zvucnici 2", "slug": "zvucnici", "sortOrder": 9 }
+
+
+### 7. Neispravan JSON
+# Ocekivano: 400 Bad Request
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Kablovi", "slug": "kablovi", "sortOrder": 3
+
+
+### 8. sortOrder izostavljen (razlicito od nule)
+# Ocekivano: 400 Bad Request
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Kablovi", "slug": "kablovi" }
+
+
+### 9. sortOrder izvan raspona (10000)
+# Ocekivano: 400 Bad Request
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Kablovi", "slug": "kablovi", "sortOrder": 10000 }
+
+
+### 10. Neispravan slug (velika slova i razmak)
+# Ocekivano: 400 Bad Request
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Kablovi", "slug": "Ima Velika Slova", "sortOrder": 3 }
+
+
+### 11. Neispravan slug (dvostruka crtica)
+# Ocekivano: 400 Bad Request
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Kablovi", "slug": "a--b", "sortOrder": 3 }
+
+
+### 12. parentCategoryId nije pozitivan
+# Ocekivano: 400 Bad Request
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Kablovi", "slug": "kablovi", "sortOrder": 3, "parentCategoryId": 0 }
+
+
+### 13. Roditelj ne postoji
+# Ocekivano: 404 Not Found
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Kablovi", "slug": "kablovi", "sortOrder": 3, "parentCategoryId": 999 }

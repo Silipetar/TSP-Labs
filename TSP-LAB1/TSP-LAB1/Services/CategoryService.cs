@@ -36,7 +36,7 @@ public sealed class CategoryService(ShopDbContext db) : ICategoryService
         {
             Name = request.Name.Trim(),
             Slug = request.Slug,
-            SortOrder = request.SortOrder,
+            SortOrder = request.SortOrder!.Value,
             ParentCategoryId = request.ParentCategoryId
         };
 

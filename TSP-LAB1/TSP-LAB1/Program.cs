@@ -14,11 +14,32 @@ using TSP_LAB1.Security;
 using TSP_LAB1.Services;
 using TSP_LAB1.Utils;
 using TSP_LAB1.ExceptionHandlers;
+using System.Text.Json;
+using TSP_LAB1.Exceptions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        // Svaki neuspjeh vezanja/validacije (neispravan JSON, nepoznato polje, krivi tip,
+        // Data Annotations) pretvara se u prilagođenu iznimku, a obrađuje je exception handler.
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState
+                .Where(e => e.Value is { Errors.Count: > 0 })
+                .ToDictionary(
+                    e => string.IsNullOrEmpty(e.Key) ? "body" : e.Key,
+                    e => e.Value!.Errors
+                        .Select(err => err.Exception is JsonException || string.IsNullOrEmpty(err.ErrorMessage)
+                            ? "Value is missing, has the wrong type, or the field is not allowed."
+                            : err.ErrorMessage)
+                        .ToArray());
+
+            throw new InvalidRequestException(errors);
+        };
+    });
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -126,6 +147,7 @@ builder.Services.AddScoped<ICategoryService, CategoryService>();
 // Obrada iznimki: handleri se izvršavaju redom registracije, globalni mora biti zadnji.
 builder.Services.AddExceptionHandler<ParentCategoryNotFoundExceptionHandler>();
 builder.Services.AddExceptionHandler<DuplicateCategorySlugExceptionHandler>();
+builder.Services.AddExceptionHandler<InvalidRequestExceptionHandler>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
