@@ -9,7 +9,7 @@ public sealed class Category
     public required string Slug { get; set; }
 
     // U ovoj fazi tekst (stara verzija sheme), u 3.5 prelazi u int.
-    public required string SortOrder { get; set; }
+    public int SortOrder { get; set; }
 
     // Opcionalni roditelj (samoreferencirajuća veza 1:N)
     public int? ParentCategoryId { get; set; }

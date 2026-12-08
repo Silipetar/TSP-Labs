@@ -185,9 +185,7 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbC
             entity.HasIndex(x => x.Slug)
                 .IsUnique();
 
-            // U ovoj fazi stupac je text; tip se mijenja u 3.5.
             entity.Property(x => x.SortOrder)
-                .HasColumnType("text")
                 .IsRequired();
 
             // Samoreferencirajuća veza: ParentCategoryId je FK za ParentCategory,
@@ -199,11 +197,18 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbC
 
             entity.HasIndex(x => x.ParentCategoryId);
 
-            // Kategorija ne smije biti sama sebi roditelj.
             entity.ToTable(t =>
+            {
+                // Kategorija ne smije biti sama sebi roditelj.
                 t.HasCheckConstraint(
                     "CK_Category_NotOwnParent",
-                    "\"ParentCategoryId\" IS NULL OR \"ParentCategoryId\" <> \"Id\""));
+                    "\"ParentCategoryId\" IS NULL OR \"ParentCategoryId\" <> \"Id\"");
+
+                // SortOrder dopušta vrijednosti od 0 do 9999.
+                t.HasCheckConstraint(
+                    "CK_Category_SortOrder_Range",
+                    "\"SortOrder\" >= 0 AND \"SortOrder\" <= 9999");
+            });
         });
     }
 
