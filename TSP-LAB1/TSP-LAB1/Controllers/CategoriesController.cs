@@ -16,4 +16,11 @@ public sealed class CategoriesController(ICategoryService categories) : Controll
         var result = await categories.GetSummaryAsync(ct);
         return Ok(result);
     }
+
+    [HttpPost]
+    public async Task<ActionResult<CategoryResponse>> Create(CreateCategoryRequest request, CancellationToken ct)
+    {
+        var created = await categories.CreateAsync(request, ct);
+        return Created($"/api/categories/{created.Id}", created);
+    }
 }

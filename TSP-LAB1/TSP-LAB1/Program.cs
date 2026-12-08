@@ -13,6 +13,7 @@ using TSP_LAB1.Repositories;
 using TSP_LAB1.Security;
 using TSP_LAB1.Services;
 using TSP_LAB1.Utils;
+using TSP_LAB1.ExceptionHandlers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -122,6 +123,12 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 
+// Obrada iznimki: handleri se izvršavaju redom registracije, globalni mora biti zadnji.
+builder.Services.AddExceptionHandler<ParentCategoryNotFoundExceptionHandler>();
+builder.Services.AddExceptionHandler<DuplicateCategorySlugExceptionHandler>();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 // Utility servisi
 builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 
@@ -148,6 +155,7 @@ if (app.Environment.IsDevelopment())
     app.Logger.LogInformation("Development seed initialization completed.");
 }
 
+app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();

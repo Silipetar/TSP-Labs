@@ -421,6 +421,7 @@ Content-Type: application/json
   "refreshToken": ""
 }
 
+
 ### LABOS 2 ------------------------------------------------------------------------------------------------------
 ### ZADATAK 3.4 - POGLED KATEGORIJA ------------------------------------------------------------------------------
 
@@ -442,3 +443,58 @@ Accept: application/json
 GET {{baseUrl}}/api/categories/summary
 Authorization: Bearer {{adminToken}}
 Accept: application/json
+
+
+### ZADATAK 3.6 - POST /api/categories I OBRADA IZNIMKI -------------------------------------------------------------
+
+### Kategorija bez tokena
+# Ocekivano: 401 Unauthorized
+POST {{baseUrl}}/api/categories
+Content-Type: application/json
+
+{ "name": "Tipkovnice", "slug": "tipkovnice", "sortOrder": 5, "parentCategoryId": 1 }
+
+
+### Kategorija kao Alice (Customer)
+# Ocekivano: 403 Forbidden
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{aliceToken}}
+Content-Type: application/json
+
+{ "name": "Tipkovnice", "slug": "tipkovnice", "sortOrder": 5, "parentCategoryId": 1 }
+
+
+### Valjana kategorija (Admin)
+# Ocekivano: 201 Created
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Tipkovnice", "slug": "tipkovnice", "sortOrder": 5, "parentCategoryId": 1 }
+
+
+### Roditelj ne postoji
+# Ocekivano: 404 Not Found (ProblemDetails)
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Siroce", "slug": "siroce", "sortOrder": 7, "parentCategoryId": 999 }
+
+
+### Duplikat sluga (ponovi isti zahtjev kao valjani)
+# Ocekivano: 409 Conflict (ProblemDetails)
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Tipkovnice 2", "slug": "tipkovnice", "sortOrder": 6, "parentCategoryId": 1 }
+
+
+### Neocekivana iznimka (CHECK na SortOrder baca DbUpdateException)
+# Ocekivano: 500 Internal Server Error (generička poruka, bez detalja)
+POST {{baseUrl}}/api/categories
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Test 500", "slug": "test-500", "sortOrder": 20000 }
