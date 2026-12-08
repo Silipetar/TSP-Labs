@@ -139,8 +139,8 @@ if (app.Environment.IsDevelopment())
     var db = scope.ServiceProvider.GetRequiredService<ShopDbContext>();
 
     // Kreiranje sheme iz EF Core modela
-    var created = await db.Database.EnsureCreatedAsync();
-    app.Logger.LogInformation("Database schema created: {Created}", created);
+    //var created = await db.Database.EnsureCreatedAsync();
+    //app.Logger.LogInformation("Database schema created: {Created}", created);
 
     // Inicijalizacija demonstracijskih podataka
     await SeedData.InitializeAsync(db);

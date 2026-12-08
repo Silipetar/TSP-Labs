@@ -6,6 +6,10 @@ namespace TSP_LAB1.Data;
 
 public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbContext(options)
 {
+    public DbSet<Category> Categories => Set<Category>();
+
+    public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
+
     public DbSet<AppUser> Users => Set<AppUser>();
 
     public DbSet<Product> Products => Set<Product>();
@@ -25,6 +29,8 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbC
         ConfigureOrders(modelBuilder);
         ConfigureSessions(modelBuilder);
         ConfigureUsedRefreshTokens(modelBuilder);
+        ConfigureCategories(modelBuilder);
+        ConfigureProductCategories(modelBuilder);
     }
 
     private static void ConfigureUsers(ModelBuilder mb)
@@ -152,6 +158,67 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options) : DbC
                 .IsUnique();
 
             entity.HasIndex(x => x.SessionId);
+        });
+    }
+    private static void ConfigureCategories(ModelBuilder mb)
+    {
+        mb.Entity<Category>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.Property(x => x.Name)
+                .HasMaxLength(80)
+                .IsRequired();
+
+            entity.Property(x => x.Slug)
+                .HasMaxLength(80)
+                .IsRequired();
+
+            entity.HasIndex(x => x.Slug)
+                .IsUnique();
+
+            // U ovoj fazi stupac je text; tip se mijenja u 3.5.
+            entity.Property(x => x.SortOrder)
+                .HasColumnType("text")
+                .IsRequired();
+
+            // Samoreferencirajuća veza: ParentCategoryId je FK za ParentCategory,
+            // a Children je obrnuta navigacija (1:N).
+            entity.HasOne(x => x.ParentCategory)
+                .WithMany(x => x.Children)
+                .HasForeignKey(x => x.ParentCategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(x => x.ParentCategoryId);
+
+            // Kategorija ne smije biti sama sebi roditelj.
+            entity.ToTable(t =>
+                t.HasCheckConstraint(
+                    "CK_Category_NotOwnParent",
+                    "\"ParentCategoryId\" IS NULL OR \"ParentCategoryId\" <> \"Id\""));
+        });
+    }
+
+    private static void ConfigureProductCategories(ModelBuilder mb)
+    {
+        mb.Entity<ProductCategory>(entity =>
+        {
+            // Složeni primarni ključ: isti par se ne može unijeti dvaput.
+            entity.HasKey(x => new { x.ProductId, x.CategoryId });
+
+            // ProductId je FK za navigaciju Product.
+            entity.HasOne(x => x.Product)
+                .WithMany(x => x.ProductCategories)
+                .HasForeignKey(x => x.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // CategoryId je FK za navigaciju Category.
+            entity.HasOne(x => x.Category)
+                .WithMany(x => x.ProductCategories)
+                .HasForeignKey(x => x.CategoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(x => x.CategoryId);
         });
     }
 }

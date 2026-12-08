@@ -2,6 +2,8 @@
 
 public sealed class Product
 {
+    public ICollection<ProductCategory> ProductCategories { get; set; } = new List<ProductCategory>();
+
     public int Id { get; set; }
 
     public required string Name { get; set; }
@@ -13,4 +15,5 @@ public sealed class Product
     public int StockQuantity { get; set; }
 
     public bool IsActive { get; set; } = true;
+
 }

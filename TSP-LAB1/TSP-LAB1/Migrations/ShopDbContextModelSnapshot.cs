@@ -61,6 +61,44 @@ namespace TSP_LAB1.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("TSP_LAB1.Models.Category", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<int?>("ParentCategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("SortOrder")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentCategoryId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("Categories", t =>
+                        {
+                            t.HasCheckConstraint("CK_Category_NotOwnParent", "\"ParentCategoryId\" IS NULL OR \"ParentCategoryId\" <> \"Id\"");
+                        });
+                });
+
             modelBuilder.Entity("TSP_LAB1.Models.CustomerOrder", b =>
                 {
                     b.Property<int>("Id")
@@ -131,6 +169,21 @@ namespace TSP_LAB1.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TSP_LAB1.Models.ProductCategory", b =>
+                {
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ProductId", "CategoryId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.ToTable("ProductCategories");
+                });
+
             modelBuilder.Entity("TSP_LAB1.Models.UsedRefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -198,6 +251,16 @@ namespace TSP_LAB1.Migrations
                     b.ToTable("UserSessions");
                 });
 
+            modelBuilder.Entity("TSP_LAB1.Models.Category", b =>
+                {
+                    b.HasOne("TSP_LAB1.Models.Category", "ParentCategory")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ParentCategory");
+                });
+
             modelBuilder.Entity("TSP_LAB1.Models.CustomerOrder", b =>
                 {
                     b.HasOne("TSP_LAB1.Models.AppUser", "Customer")
@@ -207,6 +270,25 @@ namespace TSP_LAB1.Migrations
                         .IsRequired();
 
                     b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("TSP_LAB1.Models.ProductCategory", b =>
+                {
+                    b.HasOne("TSP_LAB1.Models.Category", "Category")
+                        .WithMany("ProductCategories")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TSP_LAB1.Models.Product", "Product")
+                        .WithMany("ProductCategories")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("TSP_LAB1.Models.UsedRefreshToken", b =>
@@ -236,6 +318,18 @@ namespace TSP_LAB1.Migrations
                     b.Navigation("Orders");
 
                     b.Navigation("Sessions");
+                });
+
+            modelBuilder.Entity("TSP_LAB1.Models.Category", b =>
+                {
+                    b.Navigation("Children");
+
+                    b.Navigation("ProductCategories");
+                });
+
+            modelBuilder.Entity("TSP_LAB1.Models.Product", b =>
+                {
+                    b.Navigation("ProductCategories");
                 });
 
             modelBuilder.Entity("TSP_LAB1.Models.UserSession", b =>
